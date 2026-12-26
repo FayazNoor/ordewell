@@ -195,6 +195,23 @@ describe('a session in a run\'s worktree', () => {
   });
 });
 
+describe('a project opened through a link to it', () => {
+  it('is listed once, by the name its open session is held under, and answers to either name', async () => {
+    const real = join(root, 'linked-project');
+    const link = join(root, 'link-to-project');
+    mkdirSync(real);
+    symlinkSync(real, link, 'junction');
+    saveSession(createEmptyPlan(), 'Work through a link', real, 'session-linked');
+    expect((await send('POST', `/api/sessions/session-linked/load${at(real)}`, undefined, false)).status).toBe(200);
+    saveSession(createEmptyPlan(), 'Work through a link too', real, 'session-linked-2');
+    expect((await send('POST', `/api/sessions/session-linked-2/load${at(link)}`, undefined, false)).status).toBe(200);
+
+    const { projects } = await (await send('GET', '/api/workspaces/projects')).json() as { projects: { path: string }[] };
+    expect(projects.map(({ path }) => path).filter((path) => path === real || path === link)).toEqual([real]);
+    for (const name of [real, link]) expect((await send('GET', `/api/sessions${at(name)}`)).status).toBe(200);
+  });
+});
+
 describe('the folders a phone is told of', () => {
   it('are the projects alone, where a client on the computer is told of every folder with Ordewell\'s state', async () => {
     const pinned = join(homedir(), 'projects', 'pinned');
