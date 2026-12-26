@@ -98,6 +98,19 @@ describe('buildGlobArgs', () => {
   });
 });
 
+describe('a glob that begins with ./', () => {
+  it('is anchored the way ripgrep reads it, which matches no path to a ./', () => {
+    expect(buildGlobArgs('./src/**/*.ts', '/repo')).toContain('/src/**/*.ts');
+    expect(buildGlobArgs('./*.ts', '/repo')).toContain('/*.ts');
+    expect(buildGrepArgs('TODO', { include: './src/*.ts' }, '/repo').args).toContain('/src/*.ts');
+    expect(buildGrepArgs('TODO', { include: '!./src/*.ts' }, '/repo').args).toContain('!/src/*.ts');
+  });
+
+  it('leaves every other glob as it is', () => {
+    for (const glob of ['src/*.ts', '*.ts', '.github/**', '../src/*.ts', '**/./x']) expect(buildGlobArgs(glob, '/repo')).toContain(glob);
+  });
+});
+
 describe('buildGrepArgs include vs exclusions', () => {
   it('places the include before the exclusions so negations win', () => {
     const { args } = buildGrepArgs('TODO', { include: '*.ts' }, '/repo');
