@@ -193,6 +193,25 @@ describe('the chat', () => {
     expect(pc.of('plans.converseMessage')).toEqual([]);
   });
 
+  it.each(['/fork this into a new plan', '/rewind to where we started', '/login codex'])('keeps %j in the field, with the sentence that answers it', async (words) => {
+    const pc = await show();
+    type(chat(), words);
+    await send();
+    expect(chat().value).toBe(words);
+    expect(await screen.findByText(NOT_ON_PHONE[words.slice(1).split(' ')[0]!]!)).toBeTruthy();
+    expect(pc.of('plans.converseMessage')).toEqual([]);
+  });
+
+  it.each(['/planner some words', '/model the big one please'])('keeps %j in the field, and picks no planner', async (words) => {
+    const pc = await show();
+    type(chat(), words);
+    await send();
+    expect(chat().value).toBe(words);
+    expect(await screen.findByText(`${words.split(' ')[0]} takes one planner's name, so nothing was sent.`)).toBeTruthy();
+    expect(screen.queryByText(/Unknown planner/)).toBeNull();
+    expect(pc.of('plans.converseMessage')).toEqual([]);
+  });
+
   it('lists in /help what is offered here, and only that', async () => {
     await show();
     type(chat(), '/help');
