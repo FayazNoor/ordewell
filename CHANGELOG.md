@@ -69,6 +69,10 @@ While Ordewell is pre-1.0, minor versions may contain breaking changes.
 - **Two different tools called at once both run in more cases** (#824; thanks
   @FayazNoor).
 - **Approve** in a plan row is readable in the desktop app (#854).
+- **Tasks that had already landed keep their Waiting for merge mark and Revert
+  button** when you run the plan again after a Stop (#855; thanks @Yuki638).
+- **`ordewell leftovers` now says a value is missing** when `--workspace` or
+  `--port` is followed by another `--` option (#857; thanks @utkarsh623).
 
 ### Security
 

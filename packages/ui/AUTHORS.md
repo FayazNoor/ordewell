@@ -188,6 +188,10 @@ record of who built what, rather than `git log`.
   line (#823).
 - [@Etherandir](https://github.com/Etherandir) — documented that a blocked Merge
   all can already have merged some repositories (#847).
+- **Yuki** ([@Yuki638](https://github.com/Yuki638)) — kept the Waiting for merge
+  mark and Revert button of landed tasks when a plan is run again (#855).
+- **Utkarsh Chaudhary** ([@utkarsh623](https://github.com/utkarsh623)) — made
+  `ordewell leftovers` say when `--workspace` or `--port` has no value (#857).
 
 Thank you. Contributions are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md).
 

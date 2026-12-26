@@ -40,6 +40,8 @@
   (#817; thanks @FayazNoor).
 - **Two different tools called at once both run in more cases** (#824; thanks
   @FayazNoor).
+- **Tasks that had already landed keep their Waiting for merge mark and Revert
+  button** when you run the plan again after a Stop (#855; thanks @Yuki638).
 
 ### Security
 
