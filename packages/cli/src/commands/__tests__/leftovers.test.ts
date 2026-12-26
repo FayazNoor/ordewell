@@ -252,6 +252,14 @@ describe('ordewell leftovers', () => {
     expectReadOnlyLeftoversCall(d, target);
   });
 
+  it('accepts a workspace name starting with two dashes when given inline', async () => {
+    const d = await startDaemon();
+    const { exitCode } = await capture(() => handleLeftovers(['--workspace=--json'], new ApiClient(d.port)));
+
+    expect(exitCode).toBeNull();
+    expectReadOnlyLeftoversCall(d, resolve('--json'));
+  });
+
   it('prints usage for --help and -h without calling the daemon', async () => {
     const d = await startDaemon();
 
@@ -272,8 +280,10 @@ describe('ordewell leftovers', () => {
     [['--unknown'], 'Unknown option: --unknown'],
     [['-x'], 'Unknown option: -x'],
     [['--workspace'], 'Missing value for --workspace.'],
+    [['--workspace', '--json'], 'Missing value for --workspace.'],
     [['--workspace='], 'Missing value for --workspace.'],
     [['--port'], 'Missing value for --port.'],
+    [['--port', '--workspace=project'], 'Missing value for --port.'],
     [['--port='], 'Missing value for --port.'],
   ] as const)('rejects invalid arguments %j before touching the daemon', async (args, expectedError) => {
     const d = await startDaemon();
