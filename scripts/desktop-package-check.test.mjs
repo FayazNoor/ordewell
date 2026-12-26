@@ -117,6 +117,17 @@ describe('checkResources', () => {
     assert.match(checkResources(resources).join('\n'), /unused prebuilds are shipped/);
   });
 
+  it("refuses the sources and tests of core and web, which the daemon never reads", () => {
+    const resources = scratch();
+    fill(resources);
+    touch(join(resources, 'app.asar.unpacked', 'node_modules/@ordewell/core/src/services/__tests__/Planner.test.ts'));
+    touch(join(resources, 'app.asar.unpacked', 'node_modules/@ordewell/web/server/main.ts'));
+    const failures = checkResources(resources);
+    assert.equal(failures.length, 2);
+    assert.match(failures[0], /@ordewell\/core\/src is shipped/);
+    assert.match(failures[1], /@ordewell\/web\/server is shipped/);
+  });
+
   it('names a daemon file left inside the archive, which a utility process cannot read', () => {
     const resources = scratch();
     fill(resources);

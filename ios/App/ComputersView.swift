@@ -68,12 +68,12 @@ private struct WelcomeView: View {
                     Button("Try the demo") { path.append(.demo) }.buttonStyle(.borderless).padding(.vertical, 14)
                     Text("You need Ordewell on your computer: ordewell.ai.").font(.footnote).foregroundStyle(.secondary)
                     // Settings, where these are too, is reached only once a computer is paired.
+                    // Each is 44 points tall to the finger (the words alone are 16), which is the room above them too.
                     HStack(spacing: 24) {
-                        Link("Privacy", destination: Website.privacy)
-                        Link("Support", destination: Website.support)
+                        Link(destination: Website.privacy) { Text("Privacy").frame(minHeight: 44).contentShape(Rectangle()) }
+                        Link(destination: Website.support) { Text("Support").frame(minHeight: 44).contentShape(Rectangle()) }
                     }
                     .font(.footnote)
-                    .padding(.top, 14)
                 }
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 24)

@@ -158,6 +158,11 @@ export function checkResources(resources, exists = existsSync, platform = proces
   if (exists(join(resources, 'app.asar.unpacked', 'node_modules', 'node-pty', 'prebuilds'))) {
     failures.push(`${resources}: node-pty's unused prebuilds are shipped alongside the rebuilt addon, including helpers for other architectures`);
   }
+  for (const source of ['@ordewell/core/src', '@ordewell/web/server']) {
+    if (exists(join(resources, 'app.asar.unpacked', 'node_modules', source))) {
+      failures.push(`${resources}: app.asar.unpacked/node_modules/${source} is shipped: the daemon runs its dist/, so these are sources and tests nobody runs`);
+    }
+  }
   if (!exists(join(resources, 'app.asar'))) failures.push(`${resources}: app.asar is missing`);
   for (const entry of UNPACKED_ENTRIES) {
     if (!unpackedAt(resources, entry, exists)) {

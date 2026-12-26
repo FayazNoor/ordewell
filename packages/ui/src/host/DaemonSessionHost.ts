@@ -2516,6 +2516,7 @@ export class DaemonSessionHost {
         this.feedbackDue();
         return;
       case 'merged':
+        this.emit({ type: 'merged' });
         // The hint is asked for first: main hands out none while the notice is owed, so one merge never brings both.
         this.sayShareHint();
         if (cue.feedbackDue) this.feedbackDue();
