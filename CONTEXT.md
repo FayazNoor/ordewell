@@ -2699,9 +2699,10 @@ for a merge in progress, conflicts against HEAD and local changes in the
 way. If any repo fails preflight, nothing merges. A single-repo run and
 runs on older git skip this preflight.
 Merge all proceeds one repo at a time and stops at the first refusal or
-failure. Even a single repo can be `blocked` if git refuses to overwrite
-a local edit. Any repos already merged stay merged. The result names
-them in `landed`, even when the outcome is `blocked` (ADR-0014).
+failure. A merge that Ordewell started and that failed is aborted, and that
+repository is left as it was. Even a single repo can be `blocked` if git
+refuses to overwrite a local edit. Any repos already merged stay merged. The
+result names them in `landed`, even when the outcome is `blocked` (ADR-0014).
 `merged` on a settled run clears it up like a discard, except
 that each integration branch goes only where HEAD contains it, and the plan
 forgets it; any other answer deletes nothing. During a run, Merge all is available
