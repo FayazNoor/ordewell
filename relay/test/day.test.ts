@@ -20,6 +20,12 @@ const clock = { mockReturnValue: (now: number) => vi.setSystemTime(now) };
 /** Sets the clock to so many milliseconds into the test's day. */
 const at = (ms: number) => void clock.mockReturnValue(midnight + ms);
 
+/** The same chances each time: what is counted by chance is then as near to what was used in every run. */
+const sameChances = () => {
+  let seed = 7;
+  vi.spyOn(Math, 'random').mockImplementation(() => (seed = (seed * 48271) % 2147483647) / 2147483647);
+};
+
 beforeEach(() => {
   midnight = (Math.floor(Date.now() / DAY) + 10 * ++days) * DAY;
   vi.useFakeTimers({ toFake: ['Date'] });
@@ -158,8 +164,7 @@ describe('one address\'s day', () => {
 
   it('is written once in 15,625 frames on average, and what is written is what was used on average', async () => {
     // Asked every half minute, as one person's is: Cloudflare forgets its memory each time.
-    let seed = 7;
-    vi.spyOn(Math, 'random').mockImplementation(() => (seed = (seed * 48271) % 2147483647) / 2147483647);
+    sameChances();
     const from = freshAddress();
     let writes = 0;
     let before = 0;
@@ -392,7 +397,65 @@ describe('the relay\'s day', () => {
   });
 
   it('may be set as a number, as wrangler.jsonc can', () => {
-    expect(budgets({ ...env, RELAY_DAY_REQUESTS: 5_000_000 as unknown as string }).room).toBe(25_000_000);
+    expect(budgets({ ...env, RELAY_DAY_REQUESTS: 5_000_000 as unknown as string }).room).toBe(7_500_000);
+  });
+
+  it.each([
+    // Day, a room's frames, an address's, and how many a stored count of it goes up by: a 64th.
+    ['10000', 50_000, 100_000, 1562.5],
+    ['100000', 500_000, 1_000_000, 15_625],
+    ['200000', 500_000, 1_000_000, 15_625],
+    ['500000', 750_000, 1_500_000, 23_437.5],
+    ['1000000', 1_500_000, 3_000_000, 46_875],
+  ])('of %s requests gives a room %i frames and an address %i: a smaller part of a larger day, and never less than of the free plan\'s', (RELAY_DAY_REQUESTS, room, address, lot) => {
+    expect(budgets({ ...env, RELAY_DAY_REQUESTS })).toMatchObject({ room, address, lot });
+  });
+
+  it('of 500,000 requests is enough for one person with a tablet all day and two phones beside it, and for others behind the address', async () => {
+    sameChances();
+    const larger = { RELAY_DAY_REQUESTS: '500000' };
+    const from = freshAddress();
+    const room = await computer(from);
+    await withPhone(room, from);
+    // 8, 2 and 1 hours of four streaming tasks, 1,017 frames a minute each, and 200 connects: 60 of the room's frames and 188 of the address's.
+    await runInDurableObject(room.stub, (instance: RelayRoom) => {
+      const held = instance as unknown as { env: Env; today: { used: number } };
+      held.env = { ...held.env, ...larger };
+      held.today.used += 683_220;
+    });
+    await runInDurableObject(meterOf(from), (instance: AddressMeter) => {
+      const held = instance as unknown as { env: Env };
+      held.env = { ...held.env, ...larger };
+    });
+    at(HOUR);
+    expect(await spend(from, 708_820)).toBe(true);
+    expect(await speak(room, 'daemon', 1000)).toBe(1000);
+    expect(await stranger(from, larger)).toBe('let in');
+    // Ten more hours of a phone, of whoever else is there.
+    expect(await spend(from, 610_200)).toBe(true);
+  });
+
+  it('of 500,000 requests is not over for others when four addresses have used up theirs, but when a fifth has', async () => {
+    sameChances();
+    const larger = { RELAY_DAY_REQUESTS: '500000' };
+    const meter = (name: string) => runInDurableObject(meterOf(name), (instance: AddressMeter) => {
+      const held = instance as unknown as { env: Env };
+      held.env = { ...held.env, ...larger };
+    });
+    await meter('everyone');
+    const usesUpItsDay = async () => {
+      const from = freshAddress();
+      await meter(from);
+      at(HOUR);
+      const most = await spend(from, 1_450_000);
+      return most && !(await spend(from, 50_001));
+    };
+    for (let i = 0; i < 4; i++) expect(await usesUpItsDay()).toBe(true);
+    at(13 * HOUR);
+    expect(await stranger(undefined, larger)).toBe('let in');
+    await usesUpItsDay();
+    at(14 * HOUR);
+    expect(await stranger(undefined, larger)).toEqual([429, 'day-full', '3600']);
   });
 
   it('is as long as the owner says', async () => {
