@@ -14,6 +14,8 @@ yourself, and there is no public app yet.
 | `project.yml` | The Xcode project, for [XcodeGen](https://github.com/yonaskolb/XcodeGen). `Ordewell.xcodeproj`, both `Info.plist`s and the extension's entitlements are generated from it and never committed. The app's entitlements are two files, of which a build takes one (*Notifications*, below). |
 | `App/` | The SwiftUI app: the computers list, a computer's sessions, one session, the QR scanner, the code to type and pairing, demo mode and settings, with the icon and the privacy manifest. |
 | `Push/` | The Notification Service Extension, `ai.ordewell.app.push`: it opens a notice before iOS shows it. |
+| `store/` | The App Store page: one file for each of its fields, and its pictures (*The App Store page*, below). |
+| `screenshots/` | What takes those pictures: a UI test that walks the demo, and the frame around each. |
 | `OrdewellKit/` | A SwiftPM package with everything testable without a UI. It builds for iOS and macOS, so `swift test` runs with no iOS SDK. |
 
 OrdewellKit holds:
@@ -381,6 +383,44 @@ would need a signature.
 `ITSAppUsesNonExemptEncryption: false`, because all the cryptography is iOS's
 own. Answer it again before adding a cryptographic library or a cipher.
 
+## The App Store page
+
+`store/` is the page: a file for each field, in Apple's limits, the answers to the
+age rating, and the pictures. Change it here and never on Apple's website, where the
+next upload would undo it.
+
+```sh
+node scripts/app-store.mjs --check                # limits, words and pictures; no key, no network
+node scripts/app-store-preview.mjs <folder>       # the page as the store draws it, to look at first
+node scripts/app-store-screenshots.mjs            # takes the pictures again, after a change to a screen
+node scripts/app-store-screenshots.mjs --frame    # only draws headlines and frames again
+```
+
+The pictures are the demo's own screens on three simulators the script makes for
+itself, with a headline of `store/headlines.json` and a plain frame. It takes about
+five minutes, and builds the app with no server to talk to.
+
+`scripts/app-store.mjs` sends the page to App Store Connect. It needs a **team** key of
+the role App Manager, not the Admin key that signs builds:
+
+```sh
+export ORDEWELL_APP_STORE_KEY_FILE=~/keys/AuthKey_ABC123.p8   # outside the repository
+export ORDEWELL_APP_STORE_KEY_ID=ABC123
+export ORDEWELL_APP_STORE_ISSUER_ID=...
+node scripts/app-store.mjs             # what differs; changes nothing
+node scripts/app-store.mjs --upload    # makes App Store Connect the same; submits nothing
+node scripts/app-store.mjs --submit-for-review --build 20261225.173015
+```
+
+The last one sends a build that is already in TestFlight to App Review, and only when
+App Store Connect holds exactly this page. An approved version waits until a person
+releases it.
+
+Apple's website alone takes the rest, once: the app record with its bundle id, the
+price (free) and the countries, the EU trader status, the name, phone and email for
+App Review, and the privacy answers. Those are: *Device ID*, for *App Functionality*,
+not linked to the person, not used for tracking, as `App/PrivacyInfo.xcprivacy` says.
+
 ## CI
 
 The `ios` job in `.github/workflows/ci.yml` runs on `macos-26-intel`. It generates
@@ -397,4 +437,4 @@ unverified: run them by hand as above.
 
 ## Not here yet
 
-The App Store release is a later task.
+The app is not in the App Store yet.

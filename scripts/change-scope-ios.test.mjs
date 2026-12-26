@@ -54,6 +54,14 @@ describe('ios/', () => {
     });
   }
 
+  for (const path of ['ios/store/description.txt', 'ios/store/screenshots/ipad-13/1-plan.png', 'ios/screenshots/Shots.swift', 'scripts/app-store.mjs', 'scripts/app-store.test.mjs', 'scripts/app-store-screenshots.mjs', 'scripts/app-store-preview.mjs']) {
+    it(`owes bench alone for ${path}, which no build of the app has`, () => {
+      const scope = selectScope([path], workspaces);
+      assert.deepEqual(scope.suites, {});
+      assert.deepEqual(onChecks(scope).filter((check) => check !== 'harness'), ['bench']);
+    });
+  }
+
   for (const file of ['Sources/OrdewellKit/Resources/session-routes.json', 'Sources/OrdewellKit/Resources/demo-recording.json', 'Tests/demo-trace.json']) {
     it(`owes ui's suite too for ${file}, which a test there writes and compares`, () => {
       const scope = selectScope([`ios/OrdewellKit/${file}`], workspaces);
