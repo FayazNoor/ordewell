@@ -326,4 +326,25 @@ describe('DaemonSessionHost', () => {
     expect(env.openExternal).toHaveBeenCalledWith('https://ordewell.ai/docs');
     expect([...stored.values()]).toEqual(['240']);
   });
+
+  describe('Run plan again after a Stop', () => {
+    it('keeps the mark of a task that had already landed', async () => {
+      const isolation = { state: 'integrated' as const, branch: 'ordewell/r/1', worktree: '/w', repos: ['.'] };
+      const daemon = fakeTransport({ 'sessions.load': ok({ ok: true, plan: PLAN, goal: 'Ship the parser' }) });
+      const host = hostOn(daemon.transport, fakeEnv().env);
+      watch(host);
+      await opened(daemon, host);
+      // t1 landed, then the run was stopped.
+      daemon.push('s1', { type: 'status_update', tasks: [{ id: 't1', status: 'completed', verdict: null, isolation }], stream: 'd1', seq: 1 });
+      await settle();
+      expect(host.getSnapshot().state.run.tasks[0].isolation?.state).toBe('integrated');
+
+      await host.handle({ type: 'sendSystemCommand', command: 'executePlan' });
+      // The daemon sends only the tasks that moved, and t1 did not.
+      daemon.push('s1', { type: 'status_update', tasks: [{ id: 't2', status: 'in_progress', verdict: null }], stream: 'd1', seq: 2 });
+      await settle();
+
+      expect(host.getSnapshot().state.run.tasks[0].isolation?.state).toBe('integrated');
+    });
+  });
 });

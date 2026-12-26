@@ -145,7 +145,7 @@ export class ChatViewProvider implements vscode.WebviewViewProvider {
     this.postMessage({ type: 'runActivity', activity, ...(requestId !== undefined ? { requestId } : {}) });
   }
 
-  /** Drop the handoff card and every per-task isolation indicator. */
+  /** Drop the handoff and merge cards while keeping per-task isolation marks. */
   clearIsolationHandoff(): void {
     this.run.clearIsolation();
   }

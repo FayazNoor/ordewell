@@ -98,7 +98,7 @@ function parseArgs(subArgs: string[]): { json: boolean; workspace?: string } {
     }
     if (arg === '--workspace' || arg === '--port') {
       const value = subArgs[++i];
-      if (!value) fail(`Missing value for ${arg}.`, USAGE);
+      if (!value || value.startsWith('--')) fail(`Missing value for ${arg}.`, USAGE);
       if (arg === '--workspace') workspace = resolve(value);
       continue;
     }

@@ -2374,10 +2374,11 @@ export class DaemonSessionHost {
   }
 
   /**
-   * The last run's cards go before the call, not after it: the new run's first
-   * status reaches the socket before the call answers, and clearing then would
-   * wipe the worktree it reported, which later updates, carrying only the tasks
-   * that moved, do not send again. A start the daemon refused takes the run
+   * The last run's handoff and merge cards go before the call, not after it:
+   * the new run's first status reaches the socket before the call answers, and
+   * clearing cards afterward would hide the new run's merge state. Per-task
+   * isolation marks stay until core sends `run_closed`, since later updates
+   * carry only the tasks that moved. A start the daemon refused takes the run
    * back from a fresh snapshot.
    */
   private async startingRun(call: () => Promise<unknown>): Promise<void> {
