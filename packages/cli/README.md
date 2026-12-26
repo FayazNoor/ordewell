@@ -6,7 +6,7 @@ and model assigned to each AI task. With worktree isolation enabled, code tasks
 run in separate worktrees; ops and script tasks run at the workspace root.
 Ordewell records task outcomes and combines code changes for review and merging.
 
-This README describes 0.18.10. See the [published releases](https://github.com/ordewell/ordewell/releases)
+This README describes 0.19.0. See the [published releases](https://github.com/ordewell/ordewell/releases)
 for versions available to install and their release notes.
 
 ## Installation
@@ -65,7 +65,7 @@ starts no version check. To run for real, install a coding agent and run
 ## Usage
 
 Run `ordewell` in your project to open the terminal UI: the conversation on the
-left, the live plan on the right (or beneath it, below 70 columns). The first run lets you pick a planner and runners
+left, the live plan on the right (or beneath it, below 100 columns). The first run lets you pick a planner and runners
 with `/planner` (also typed `/model`; Harness › Model › Effort, each step saved as you go) and `/runners`, and no API key is needed if you plan with a coding
 agent you already use.
 By default, submitted build plans wait for you to run them (`/run`). Autorun can start them

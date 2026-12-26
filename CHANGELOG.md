@@ -8,6 +8,80 @@ While Ordewell is pre-1.0, minor versions may contain breaking changes.
 
 ## [Unreleased]
 
+## [0.19.0] - 2026-12-26
+
+### Added
+
+- **Connect an iPhone with one switch.** Turn on **Remote access** in the desktop
+  app (**Settings > Phones**) or with `ordewell pair on`, then scan the code.
+  There is no relay to run and no file to edit: Ordewell's relay is free,
+  end-to-end encrypted and has a daily limit, and nothing connects to it until
+  you turn the switch on. **The iPhone app is not in the App Store yet:** for now
+  you [build it with Xcode](https://github.com/ordewell/ordewell/blob/main/ios/README.md#run-it-on-your-own-iphone),
+  and a free Apple ID is enough (#842).
+- **In the iPhone app** you follow a session from its newest messages back, send
+  photos and PDFs, type `/` for commands and skills, and find unsent text where
+  you left it. **Try the demo** shows it all with no computer
+  (#829, #832, #833, #839, #844, #846).
+- **Mermaid diagrams** are drawn in Desktop and VS Code chats and task logs, and
+  in the desktop app's Markdown preview, with zoom and pan (#814; thanks
+  @SUNsung).
+- **The task list has four groups:** **Needs you**, **Running**, **Next** and
+  **Done**. A plan under way reads the same in Desktop, VS Code, the terminal and
+  on the iPhone (#837).
+
+### Upgrade notes
+
+- Finished tasks are folded under **Done**, at the end. **Running** also counts
+  a task whose family needs you, so its heading can say "1 under Needs you".
+- In the terminal each task is one line and `→` opens the rest. `v` filters the
+  list (`f` still starts a task).
+- In a terminal under 100 columns the plan is below the chat. When a filter
+  leaves your task out, no row is chosen: press Up or Down.
+- In the desktop app, **+ Add task** is hidden while a filter is on.
+
+### Changed
+
+- **Needs you shows the question.** A task waiting for your reply shows what its
+  agent asked, and a task of your own shows its first step (#836).
+- **Parallel counts only the tasks at work.** A subplanner no longer takes a
+  task's place (#825).
+- **A planner can lift a rule it set for the plans below it**, and each rule says
+  whose it is (#834).
+- **The desktop app is smaller** (#851).
+
+### Fixed
+
+- **A Needs you answer that could not be sent says so on its card** and keeps
+  your note (#829, #843, #849).
+- **Sending a message takes you to it** in Desktop and VS Code when you had
+  scrolled up (#829).
+- **A message refused for one of its files comes back with them**, and **Try
+  Again** sends them too (#832).
+- **A supervisor at Act keeps starting work** when one task is past its retry
+  limit. Subplanners have the same limit, and resuming after a usage limit no
+  longer counts as a retry (#835, #840).
+- **A planner cannot record part of your sentence as your exact words** (#838).
+- **A search that hits its time limit says so** instead of reporting no matches
+  (#817; thanks @FayazNoor).
+- **Desktop diffs no longer show a removed last line** in a file with no newline
+  at its end (#823; thanks @FayazNoor).
+- **Two different tools called at once both run in more cases** (#824; thanks
+  @FayazNoor).
+- **Approve** in a plan row is readable in the desktop app (#854).
+
+### Security
+
+- **A command you exclude with `!` now holds for the planner's own scripts too.**
+  Ordewell asks before such a script runs, naming the rule and showing the
+  command. Once you have written any `!` rule, it also asks for a script whose
+  words do not say what it runs (#841, #854).
+
+### Documentation
+
+- A blocked **Merge all** can already have merged some repositories, and the
+  glossary now says so (#847; thanks @Etherandir).
+
 ## [0.18.10] - 2026-12-25
 
 ### Changed

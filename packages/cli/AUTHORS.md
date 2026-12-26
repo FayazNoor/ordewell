@@ -180,6 +180,14 @@ record of who built what, rather than `git log`.
 - **Fayaz Noor** ([@FayazNoor](https://github.com/FayazNoor)) — made a fetched
   web page keep the lines and indentation of its code examples (#767) and its
   quotes, dashes and symbols (#770), and read pages in other text encodings (#766).
+- **SunSung** ([@SUNsung](https://github.com/SUNsung)) — drew Mermaid diagrams
+  in the desktop and VS Code chats and the Markdown preview (#814).
+- **Fayaz Noor** ([@FayazNoor](https://github.com/FayazNoor)) — made parallel
+  tool calls that share an index run apart (#818, #824), made a search that hits
+  its time limit say so (#817) and kept desktop diffs from showing a removed last
+  line (#823).
+- [@Etherandir](https://github.com/Etherandir) — documented that a blocked Merge
+  all can already have merged some repositories (#847).
 
 Thank you. Contributions are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md).
 

@@ -2,6 +2,52 @@
 
 ## [Unreleased]
 
+## [0.19.0] - 2026-12-26
+
+### Added
+
+- **Mermaid diagrams** are drawn in the chat and in task logs, with zoom and pan
+  (#814; thanks @SUNsung).
+- **The task list has four groups:** **Needs you**, **Running**, **Next** and
+  **Done** (#837).
+
+### Upgrade notes
+
+- Finished tasks are folded under **Done**, at the end. **Running** also counts
+  a task whose family needs you, so its heading can say "1 under Needs you".
+
+### Changed
+
+- **Needs you shows the question.** A task waiting for your reply shows what its
+  agent asked, and a task of your own shows its first step (#836).
+- **Parallel counts only the tasks at work.** A subplanner no longer takes a
+  task's place (#825).
+- **A planner can lift a rule it set for the plans below it**, and each rule says
+  whose it is (#834).
+
+### Fixed
+
+- **A Needs you answer that could not be sent says so on its card** and keeps
+  your note (#829).
+- **Sending a message takes you to it** when you had scrolled up (#829).
+- **A message refused for one of its files comes back with them**, and **Try
+  Again** sends them too (#832).
+- **A supervisor at Act keeps starting work** when one task is past its retry
+  limit. Subplanners have the same limit, and resuming after a usage limit no
+  longer counts as a retry (#835, #840).
+- **A planner cannot record part of your sentence as your exact words** (#838).
+- **A search that hits its time limit says so** instead of reporting no matches
+  (#817; thanks @FayazNoor).
+- **Two different tools called at once both run in more cases** (#824; thanks
+  @FayazNoor).
+
+### Security
+
+- **A command you exclude with `!` now holds for the planner's own scripts too.**
+  Ordewell asks before such a script runs, naming the rule and showing the
+  command. Once you have written any `!` rule, it also asks for a script whose
+  words do not say what it runs (#841, #854).
+
 ## [0.18.10] - 2026-12-25
 
 ### Changed
