@@ -159,7 +159,8 @@ writes repository files.**
   Act supervisor's additions get. It waits for the user, who is asked on the
   card in their own turn; a wake-up turn refuses with the rule, so the planner
   tells them. An edit that brings a script under an exclusion, or lifts a held
-  one out of its seal, takes its approval away. Not seen: the same effect asked
+  one out of its seal, takes its approval away. Its card names the rule and shows what it runs
+  (ADR-0053). Not seen: the same effect asked
   for in other words (`-f` for `--force`, `--admin=true` for `--admin`), and a
   script approved before the exclusion was written. With no exclusion written,
   nothing here changes.

@@ -35,7 +35,7 @@ import type { OpenLease } from './executionLease';
 import { PlanStore } from './PlanStore';
 import { ApprovalPolicy, effectiveApprovalMode } from './ApprovalPolicy';
 import { DEFAULT_PLANNER_ALLOWLIST } from './plannerAllowlist';
-import { effectRuleFor, exclusionHold, parseEffectAllowlist, type EffectRules } from './effectAllowlist';
+import { effectRuleFor, exclusionHold, heldByExclusion, parseEffectAllowlist, type EffectRules } from './effectAllowlist';
 import { delegationStance, type DelegationStance, type Mandate, type MandateRequest, type NodeAuthority, type RootSettings } from './Mandate';
 import type { Carved, NodeBudget, TreeLedger } from './TreeLedger';
 import type { NodeFunding } from './NodeFunding';
@@ -1385,6 +1385,8 @@ export class Session {
       turnFailure: (taskId) => this.orchestrator.attemptReads.liveAttempt(taskId)?.turnFailure,
       question: (taskId) => this.questionNow(taskId),
       waitsForApproval: (taskId) => this.record.waitsForApproval(taskId),
+      // The root planner's alone, as the seam holds them: a child's script is held as it is written (ADR-0056 M9).
+      exclusion: (task) => (this.authority.depth === 0 ? heldByExclusion(this.effectRules(), task) : undefined),
       startQueued: (taskId) => this.orchestrator.startQueuedFor(taskId),
       resolvable: (taskId) => this.orchestrator.canResolveConflict(taskId),
       holdReason: (taskId) => this.orchestrator.holdReason(taskId),

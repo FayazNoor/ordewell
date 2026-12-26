@@ -20,7 +20,9 @@ import type { IsolationMergeBlock } from '../interfaces/IWorktreeIsolation';
 import { hiddenTargets } from './Replaces';
 import { snapshotWrittenWords, undeclaredWritesWords } from './plannerModes';
 import { checkpointCommand } from './checkpointAnswer';
-import { escalationGuide, type EscalationGuide, type StartHeld } from './escalationGuide';
+import { escalationGuide, exclusionWords, type EscalationGuide, type StartHeld } from './escalationGuide';
+import type { HeldByExclusion } from './effectAllowlist';
+import { scriptBodyOf, scriptLines } from '../models/ScriptTask';
 import { firstStepOf, type EscalationQuestion } from './escalationQuestion';
 import { textHead } from '../utils/textCut';
 
@@ -143,6 +145,12 @@ export interface Escalation {
    * was said, and from an older daemon.
    */
   question?: EscalationQuestion;
+  /**
+   * What a script the user has not approved runs, as written: shown whole
+   * above the answers that would start it (ADR-0035). Never in a notification,
+   * as `question` is not. Absent from an older daemon.
+   */
+  script?: string;
   options: EscalationOption[];
   /**
    * The same wait in plain words for a first-time user (#505): why, what to
@@ -217,6 +225,8 @@ export interface EscalationInput {
   question?: (taskId: string) => EscalationQuestion | undefined;
   /** Added since the user approved the plan, and left for them (ADR-0035). */
   waitsForApproval: (taskId: string) => boolean;
+  /** What of the user's exclusions holds this script, read afresh (ADR-0035). */
+  exclusion?: (task: Readonly<Task>) => HeldByExclusion | undefined;
   /** Queued to start with no scheduler, once what holds it clears. */
   startQueued: (taskId: string) => boolean;
   /**
@@ -559,6 +569,8 @@ function unstarted(row: TaskWithParent, input: EscalationInput, rows: Rows): Wai
   const reverted = task.reverted && waitOf(waits, 'on-hold');
   const check = waitOf(waits, 'loop-check')?.check;
   const behind = reverted ? [...waitOf(waits, 'blocked')?.failed ?? [], ...(check ? [check] : []), ...waitOf(waits, 'dependencies')?.waiting ?? []] : [];
+  const exclusion = waitOf(waits, 'unapproved') && input.exclusion?.(task);
+  const excluded = exclusion ? exclusionWords(exclusion) : '';
   // A reverted task waits for the user's decision however the run stands: it is reverted before Merge all, usually after the last task landed (ADR-0054).
   if (!(input.run.open || carried || task.reverted) || waits.some((w) => w.kind !== 'start-hold' && !ONLY_A_PERSON[w.kind] && !(reverted && (w.kind === 'blocked' || w.kind === 'loop-check' || w.kind === 'dependencies')))) return null;
   // In a plan nobody has approved yet nothing is theirs to start, but what a loop carried on waits on, and a manual task needs no approval to be done.
@@ -581,7 +593,7 @@ function unstarted(row: TaskWithParent, input: EscalationInput, rows: Rows): Wai
     }
     return {
       kind: 'on-hold',
-      reason: holdLabel(input.holdReason(task.id) ?? 'start it again'),
+      reason: `${holdLabel(input.holdReason(task.id) ?? 'start it again')}${excluded && `.\n${excluded}`}`,
       options: [RETRY, { id: 'force-start', label: 'Force start' }],
     };
   }
@@ -594,11 +606,11 @@ function unstarted(row: TaskWithParent, input: EscalationInput, rows: Rows): Wai
     return {
       kind: 'merge-gate',
       on: attemptsDigest(gate.unmerged, input, rows),
-      reason: `Waits for Merge all: the work of ${refs.join(', ')} is not merged into ${branchWords(input.run.inChildPlan)} yet.${mergeWaitNote(input.run)}`,
+      reason: `Waits for Merge all: the work of ${refs.join(', ')} is not merged into ${branchWords(input.run.inChildPlan)} yet.${mergeWaitNote(input.run)}${excluded && ` ${excluded}`}`,
       ...heldBy(input.run),
       options: [
         mergeOption(input),
-        ...(task.type === 'user' ? completeOption(row, input.run) : [{ id: 'force-start' as const, label: 'Force start', confirm: pastGateConfirmation(refs, 'It') }]),
+        ...(task.type === 'user' ? completeOption(row, input.run) : [{ id: 'force-start' as const, label: 'Force start', confirm: `${pastGateConfirmation(refs, 'It')}${excluded && ` ${excluded}`}` }]),
       ],
     };
   }
@@ -606,16 +618,24 @@ function unstarted(row: TaskWithParent, input: EscalationInput, rows: Rows): Wai
   if (waitOf(waits, 'unapproved')) {
     const merges = gate ? ' Automatic merging then merges the work it waits on.' : '';
     const held = startHeld(row, input, rows);
+    if (excluded) return { kind: 'unapproved', reason: `${excluded}${merges}`, options: [{ id: 'run', label: 'Start' }] };
+    if (held.by === 'script') return { kind: 'unapproved', reason: `It is ready, and waits for you to start it.${merges}`, options: [{ id: 'run', label: 'Start' }] };
     return { kind: 'unapproved', reason: held.by === 'added' ? `Added since you ran the plan, so it waits for you to start it.${merges}` : held.by === 'delegated' ? 'Its delegated task has ended, and it waits for you to start it.' : 'Its loop is carried on, and waits for you to start it.', options: [{ id: 'run', label: 'Start' }] };
   }
   return null;
 }
 
-/** Why a task outside the approval record waits for the user's Start: added since the run, or carried on with no scheduler by its loop or the delegated task it follows. */
+/** Why a task outside the approval record waits for the user's Start, where no exclusion of theirs holds it: added since the run, or carried on with no scheduler by its loop or the delegated task it follows. */
 function startHeld(row: TaskWithParent, input: EscalationInput, rows: Rows): StartHeld {
-  if (input.waitsForApproval(row.task.id)) return { by: 'added' };
+  if (input.waitsForApproval(row.task.id)) return { by: row.task.type === 'script' ? 'script' : 'added' };
   const delegated = row.task.dependencies.map((id) => rows.get(id)).find((dep) => dep?.task.type === 'delegated');
   return delegated ? { by: 'delegated', delegated: delegated.ref } : { by: 'loop' };
+}
+
+/** What a script nobody approved runs, on any card that could start it. */
+function unapprovedScript({ task }: TaskWithParent, input: EscalationInput): Pick<Escalation, 'script'> {
+  const body = waitOf(input.waits.get(task.id) ?? [], 'unapproved') ? scriptBodyOf(task) : null;
+  return body ? { script: scriptLines(body) } : {};
 }
 
 function waitOfTask(row: TaskWithParent, input: EscalationInput, rows: Rows): Wait | null {
@@ -648,6 +668,7 @@ function ofTask(row: TaskWithParent, input: EscalationInput, rows: Rows, redone:
     ...((wait.kind === 'failed' || wait.kind === 'out-of-rounds') && input.withPlanner?.(task.id) ? { withPlanner: true as const } : {}),
     reason: wait.reason,
     ...asking(wait.question),
+    ...unapprovedScript(row, input),
     options: wait.options,
   }];
 }
@@ -744,6 +765,7 @@ function withGuides(list: Escalation[], input: EscalationInput, rows: Rows): Esc
       waitsOn: row ? inFront(row, input).map(refOf) : [],
       carried: row ? input.carried(row.task.id) : false,
       ...(row && escalation.kind === 'unapproved' ? { startHeld: startHeld(row, input, rows) } : {}),
+      ...(escalation.script !== undefined && row ? { exclusion: input.exclusion?.(row.task) } : {}),
       ...(row ? { ref: row.ref, byHand: row.task.type === 'user' } : {}),
       ...(escalation.resolver ? { resolver: refOf(escalation.resolver) } : {}),
     });

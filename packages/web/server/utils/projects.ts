@@ -1,6 +1,6 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import { getSessionsDir, type KnownProject } from '@ordewell/core';
+import { getSessionsDir, realPathOf, type KnownProject } from '@ordewell/core';
 
 /**
  * The folders this computer has saved sessions in, the last used first: what a
@@ -10,16 +10,41 @@ import { getSessionsDir, type KnownProject } from '@ordewell/core';
  *
  * Judged by the files' names and times: a session can be megabytes, and this
  * is asked for on every start.
+ *
+ * One folder named twice, by a link to it too, is one project, by the name
+ * that comes first.
  */
 export function knownProjects(folders: Iterable<string>): KnownProject[] {
   const found: { path: string; at: number }[] = [];
+  const places = new Set<string>();
   for (const folder of new Set(folders)) {
-    const at = path.isAbsolute(folder) ? lastSaved(getSessionsDir(folder)) : undefined;
-    if (at !== undefined) found.push({ path: folder, at });
+    const at = savedAt(folder);
+    if (at === undefined) continue;
+    const place = placeOf(folder);
+    if (places.has(place)) continue;
+    places.add(place);
+    found.push({ path: folder, at });
   }
   return found
     .sort((a, b) => b.at - a.at || (a.path < b.path ? -1 : 1))
     .map(({ path: folder, at }) => ({ path: folder, lastUsedAt: new Date(at).toISOString() }));
+}
+
+/** Whether a folder has a saved session, by whichever of its names. */
+export function hasSessions(folder: string): boolean {
+  return savedAt(folder) !== undefined;
+}
+
+function savedAt(folder: string): number | undefined {
+  return path.isAbsolute(folder) ? lastSaved(getSessionsDir(folder)) : undefined;
+}
+
+function placeOf(folder: string): string {
+  try {
+    return realPathOf(folder);
+  } catch {
+    return folder;
+  }
 }
 
 function lastSaved(sessions: string): number | undefined {

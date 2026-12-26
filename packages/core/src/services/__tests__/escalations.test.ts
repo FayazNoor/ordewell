@@ -39,6 +39,8 @@ interface Setup {
   /** Conflicted task id → the task out to resolve it. */
   resolvers?: Record<string, string>;
   startsAlone?: string[];
+  /** Task id → the user's exclusion that names something in its script. */
+  excluded?: Record<string, string>;
   /** Tasks whose conflict holds nothing a resolver could take (a landing git refused). */
   unresolvable?: string[];
   /** Loops' checks between rounds that nothing will run. */
@@ -87,6 +89,7 @@ function listFor(tasks: Task[], setup: Setup = {}): Escalation[] {
     turnFailure: (id) => setup.turnFailures?.[id],
     question: (id) => (setup.said?.[id] ? { ask: setup.said[id] } : undefined),
     waitsForApproval: (id) => (setup.added ?? []).includes(id),
+    exclusion: ({ id }) => (setup.excluded?.[id] ? { rule: setup.excluded[id] } : undefined),
     startQueued: (id) => (setup.startsAlone ?? []).includes(id),
     resolvable: (id) => !(setup.unresolvable ?? []).includes(id),
     holdReason: (id) => onHold.get(id),
@@ -216,6 +219,36 @@ describe('a task added after the plan was run (ADR-0035)', () => {
     const [entry] = listFor([task('b', 1)], { added: ['b'] });
     expect(entry.kind).toBe('unapproved');
     expect(entry.reason).toBe('Added since you ran the plan, so it waits for you to start it.');
+  });
+});
+
+describe('a script nobody approved (ADR-0035)', () => {
+  const script = (over: Partial<Task> = {}) => task('b', 2, { type: 'script', commands: [['git', 'push', 'origin', 'main']], ...over });
+  const RULE = 'Your planner allowlist excludes a command in it ("!git push").';
+
+  it('says no rule is behind one that none holds, nor that it came late, which is not known', () => {
+    const [entry] = listFor([script()], { added: ['b'] });
+    expect(entry).toMatchObject({ kind: 'unapproved', reason: 'It is ready, and waits for you to start it.', script: 'git push origin main', guide: { why: 'It is ready, and waits for you to start it.', recommended: { option: 'run' } } });
+  });
+
+  it('names the rule at a merge gate too, whose Force start would run it', () => {
+    const gate = listFor([task('a', 1, { status: 'completed' }), script({ dependencies: ['a'] })], { added: ['b'], unmerged: ['a'], excluded: { b: '!git push' } }).find((e) => e.task?.id === 'b')!;
+    expect(gate).toMatchObject({ kind: 'merge-gate', script: 'git push origin main' });
+    expect(gate.reason).toContain(RULE);
+    expect(gate.guide?.why).toContain(RULE);
+    expect(gate.options.find((o) => o.id === 'force-start')?.confirm).toContain(RULE);
+    expect(gate.options.find((o) => o.id === 'merge-all')?.confirm ?? '').not.toContain(RULE);
+  });
+
+  it('names the rule on hold too, and advises neither start', () => {
+    const [entry] = listFor([script()], { added: ['b'], onHold: { b: 'cancelled' }, excluded: { b: '!git push' } });
+    expect(entry).toMatchObject({ kind: 'on-hold', script: 'git push origin main', guide: { recommended: { option: null } } });
+    expect(entry.guide?.why).toContain(RULE);
+    expect(entry.reason).toContain(RULE);
+  });
+
+  it('shows no script the user approved', () => {
+    expect(listFor([script()], { onHold: { b: 'cancelled' } })[0].script).toBeUndefined();
   });
 });
 

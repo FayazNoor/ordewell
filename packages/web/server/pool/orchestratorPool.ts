@@ -164,7 +164,7 @@ import { WebConfig, type PlannerPick } from '../adapters/WebConfig';
 import { daemonPlannerChoice, PLANNER_CHOICE_ENV } from '../adapters/daemonPlannerChoice';
 import { sessionPlannerChoice } from '../adapters/sessionPlannerChoice';
 import { PlannerFallback } from '../adapters/plannerFallback';
-import { knownProjects } from '../utils/projects';
+import { hasSessions, knownProjects } from '../utils/projects';
 import { scanWorkspaces as scanWorkspacesImpl } from '../utils/workspaceScanner';
 import { isSavedCredential, SAVED_CHOICE_ENV, saveChoices, saveCredentials } from '../utils/savedCredentials';
 import { PoolFileSystem } from '../adapters/PoolFileSystem';
@@ -2383,17 +2383,23 @@ export class OrchestratorPool {
 
   /** The folders this computer has saved sessions in: those it finds, and those it holds a session of. */
   projects(): KnownProject[] {
-    return knownProjects([...scanWorkspacesImpl(), ...this.workspacesHeld()]);
+    return knownProjects(this.workspacesNamed());
+  }
+
+  /** A held session's own name for its folder first: its live status is told under that one. */
+  private workspacesNamed(): string[] {
+    return [...this.workspacesHeld(), ...scanWorkspacesImpl()];
   }
 
   /**
-   * Whether `folder` is one of `projects()`, by its name exactly. Every request
+   * Whether `folder` is one of `projects()`, by a name this computer has for it
+   * exactly: a phone may still hold the one no longer listed. Every request
    * of a phone asks, so what the last look found stands for a second; a folder
    * it did not find is looked for again, since a session may just have begun there.
    */
   isProject(folder: string): boolean {
     if (!this.projectsSeen.folders.has(folder) || Date.now() - this.projectsSeen.at > PROJECTS_STAND_MS) {
-      this.projectsSeen = { at: Date.now(), folders: new Set(this.projects().map(({ path }) => path)) };
+      this.projectsSeen = { at: Date.now(), folders: new Set(this.workspacesNamed().filter(hasSessions)) };
     }
     return this.projectsSeen.folders.has(folder);
   }
