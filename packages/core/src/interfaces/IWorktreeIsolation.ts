@@ -535,6 +535,7 @@ export interface IsolationMergeBlock {
  *   the merge itself, even in a group of one.
  * - `conflict` and `failed` name the repo where merging stopped. A `failed`
  *   result includes the first line of git's error when available.
+ *   A merge Ordewell started and that failed is aborted, leaving `repo` as it was.
  *
  * On `blocked`, `conflict` or `failed`, check `landed` for the repos already
  * merged. They stay merged. The field is absent if none merged (ADR-0014).

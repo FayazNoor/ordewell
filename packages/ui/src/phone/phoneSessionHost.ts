@@ -107,17 +107,19 @@ export class PhoneSessionHost extends DaemonSessionHost {
   /** Whether a command is answered here: with a screen of the phone's own, or the sentence for one it has not got. */
   private async answered(text: string): Promise<boolean> {
     const command = phoneCommand(text);
+    const [word, ...words] = text.trim().slice(1).split(/\s+/);
+    // Nothing that answers with a sentence here takes the words with it: the composer has let go of them already.
+    const keptWith = async (sentence: string): Promise<true> => {
+      if (!isBareCommand(text)) this.askPlanner(text);
+      await this.say(sentence);
+      return true;
+    };
     const refusal = NOT_ON_PHONE[command];
-    if (refusal !== undefined) {
-      await this.say(refusal);
-      return true;
-    }
-    // These only open a screen, which would take the words with it: the composer has let go of them already.
-    if (SCREEN_ONLY.has(command) && !isBareCommand(text)) {
-      this.askPlanner(text);
-      await this.say(`/${text.trim().slice(1).split(/\s+/)[0]} is a command only when it is typed alone, so nothing was sent.`);
-      return true;
-    }
+    if (refusal !== undefined) return keptWith(refusal);
+    // These only open a screen.
+    if (SCREEN_ONLY.has(command) && !isBareCommand(text)) return keptWith(`/${word} is a command only when it is typed alone, so nothing was sent.`);
+    // A sentence is not a planner's name, and the computer's pick would read its first word as one.
+    if (command === 'planner' && words.length > 1) return keptWith(`/${word} takes one planner's name, so nothing was sent.`);
     switch (command) {
       case 'help':
         await this.say(slashHelp(PHONE_COMMANDS));

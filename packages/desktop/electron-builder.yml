@@ -15,6 +15,11 @@ files:
   # The rebuilt addon lives in build/Release. Fallback prebuilds include
   # Intel-only helper executables even in an Apple silicon app.
   - '!node_modules/node-pty/prebuilds{,/**/*}'
+  # Core and web are workspace packages, so their whole folders are copied, not
+  # what npm would publish. The daemon runs their dist/.
+  - '!node_modules/@ordewell/core/src{,/**/*}'
+  - '!node_modules/@ordewell/web/server{,/**/*}'
+  - '!node_modules/@ordewell/{core,web}/{tsconfig.json,tsup.config.ts,vitest.config.ts}'
 asar: true
 # The licence, NOTICE and authors travel with the installer as they do with
 # each npm package (scripts/verify-notice.mjs); Electron adds its own

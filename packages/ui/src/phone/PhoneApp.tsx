@@ -183,6 +183,10 @@ export function PhoneApp({ host, transport, navigation, onSettings, onWaiting, k
   useEffect(() => host.port('problems').subscribe((msg) => { if (msg.type === 'showError') setProblem(msg.error); }), [host]);
   const inChat = view === 'chat' && atMain && !settings;
   useEffect(() => { if (inChat) setProblem(''); }, [inChat, problem]);
+  // Merge is tapped on the plan, and its card goes with it: the line that says so is in the chat.
+  const [merged, setMerged] = useState(false);
+  useEffect(() => host.port('problems').subscribe((msg) => { if (msg.type === 'merged') setMerged(true); }), [host]);
+  useEffect(() => { if (inChat) setMerged(false); }, [inChat, merged]);
 
   // What a person writes and answers below is kept here, above the screens it is written on.
   const below = useMemo(() => host.port('below'), [host]);
@@ -299,6 +303,7 @@ export function PhoneApp({ host, transport, navigation, onSettings, onWaiting, k
         {problem && !inChat && (
           <Said alert text={problem} onDone={() => setProblem('')} />
         )}
+        {merged && !inChat && <Said text="Merged into your branch." onDone={() => setMerged(false)} />}
         {/* Of a subplanner, and said wherever the person is by now: it may be what they wrote that did not go. */}
         {notice.message && !settings && <Said text={notice.message} onDone={() => setNotice(NO_CHILD_NOTICE)} />}
         <Layer first shown={atMain && !settings}>

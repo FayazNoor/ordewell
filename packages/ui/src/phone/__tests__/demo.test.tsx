@@ -144,6 +144,25 @@ describe('the demo the app ships', () => {
     expect(page.refused).toEqual([]);
   });
 
+  it('says that it merged, where Merge was tapped', async () => {
+    await open(computer, recording.sessions[0]!);
+    await wait(30);
+    await tap(within(needs()).getByRole('button', { name: /^Reply/ }));
+    fireEvent.change(within(needs()).getByRole('textbox'), { target: { value: 'Keep the saved one, with a note' } });
+    await tap(within(needs()).getByRole('button', { name: 'Reply' }));
+    await wait(20);
+    await tap(within(needs()).getByRole('button', { name: /^Allow: / }));
+    await wait(60);
+    await tap(tab(/^Plan/));
+    expect(screen.queryByText('Merged into your branch.')).toBeNull();
+
+    await tap(within(plan()).getByRole('button', { name: 'Merge' }));
+    expect(within(plan()).queryByRole('button', { name: 'Merge' })).toBeNull();
+    expect(screen.getByText('Merged into your branch.')).toBeTruthy();
+    await tap(screen.getByRole('button', { name: 'OK' }));
+    expect(screen.queryByText('Merged into your branch.')).toBeNull();
+  });
+
   it('goes on another way when the command is refused', async () => {
     await open(computer, recording.sessions[0]!);
     await wait(30);
