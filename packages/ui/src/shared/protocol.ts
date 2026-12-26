@@ -341,6 +341,8 @@ export type HostToWebview =
    * session it belonged to is dropped.
    */
   | { type: 'runActivity'; activity: RunActivity; requestId?: number }
+  /** A merge has just landed. For a view that does not draw the conversation, where the merge's own line is. */
+  | { type: 'merged' }
   /**
    * The Session's verdict on one `answerEscalation`, in its own words when it
    * refused. A refusal is shown by the inbox, not as a toast: the entry it
