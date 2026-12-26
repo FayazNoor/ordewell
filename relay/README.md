@@ -237,6 +237,9 @@ The deploy that brings push (migration v4) ends rollback to any version before i
 it goes out with push off: change both zone rules ("Once", steps 2 and 3), deploy
 without Apple's key, run "Check", and only then turn push on (below).
 
+A version that gives an address or a room less of the day refuses at once, until midnight UTC, who has
+used more than that today: deploy it soon after midnight, or on a day of little use.
+
 The first deploy also makes the domain's DNS record and certificate, which can
 take a few minutes. Open sockets move to new code within five minutes; the rooms
 that are awake then drop theirs, and both sides dial again.
@@ -348,7 +351,8 @@ Cloudflare goes back to no version from before a new kind of Durable Object, so 
 from before `PushDesk` (migration v4): there, switch push off or stop the relay, and
 deploy a fix. The day's
 budgets came without a migration, so a version from before them can come back.
-A version carries its own settings, so check `RELAY_STOP` and `RELAY_PUSH_STOP` after it. Storage is not
+A version carries its own settings, so check `RELAY_STOP`, `RELAY_PUSH_STOP` and `RELAY_DAY_REQUESTS`
+after it. One from before the notices followed the day takes 5,000, whatever the day. Storage is not
 rolled back: a change to what a room stores must be readable by the version before
 it. A room whose record is lost is whole again once its computer connects.
 
@@ -387,7 +391,7 @@ Counted in frames, 20 to a request, from midnight to midnight UTC (`DAY` in `src
 | Who | Of the free plan's 100,000 requests | Of 500,000 (`RELAY_DAY_REQUESTS`) | Which is |
 |---|---|---|---|
 | One room | 500,000 frames | 750,000 | One phone that watches four streaming tasks for 8 hours, or for 12; three at once for 2 hours and 40 minutes, or for 4 hours. Then everyone in it is closed with 4008. |
-| One address | 1,000,000 frames | 1,500,000 | Two rooms at their most, or ten people who each watch so for an hour and a half, or for two and a half. A connect costs it 188, its first 128 frames included. |
+| One address | 1,000,000 frames | 1,500,000 | Two rooms at their most, or ten people who each watch so for an hour and a half, or for two hours and 20 minutes. A connect costs it 188, its first 128 frames included. |
 | Everyone, frames | 1,400,000 | 7,000,000 | New connects end. The rest is for who is connected, but for an address that has used as much as one room may. |
 | Everyone, requests to the Worker | 60,000 | 300,000 | New connects end. The rest is for the website and for refusals, which count too. |
 | Everyone, notices | 5,000 | 25,000 | Push alone ends. |
@@ -397,22 +401,22 @@ day so small that this would be much of it, they have at most a quarter and a ha
 
 A push request costs its address 60 frames, as a typed code does. People behind one address share its budget, because the relay cannot tell a home from
 a stranger with many keys. A room that has never listed a phone keeps nothing, so only its
-addresses are held to a day. No one computer can use up more than half of it, so a heavy
-user does not lock out the others. Somebody who means to can, in minutes, until
+addresses are held to a day. In ordinary use no one computer uses up more than half of it, so a
+heavy user does not lock out the others. Somebody who means to can, in minutes, until
 midnight; that was so by the minute before, and a larger part of the day would let
 fewer addresses end everyone's. When every frame counts as a request (below), Cloudflare's own
 limit comes first, and the website is not touched by it.
 
 Two addresses at their most, which one home can have, still end the free plan's day for
 new connects, in minutes. It is too small to prevent that; the website stays
-up. Of a day of 500,000 requests it takes five. Refused requests end that one sooner
-than frames do when few addresses send them: two at the rate limiting rule's limit, in 21 hours. A computer up to 0.18.6 sends so many frames that two phones watching four tasks use
-up its room in about 70 minutes: update it.
+up. Of a day of 500,000 requests it takes five by frames. Refused requests still end it from two,
+at the rate limiting rule's limit, but in 21 hours. A computer up to 0.18.6 sends so many frames that two phones watching four tasks use
+up its room, on the free plan, in about 70 minutes: update it.
 
 Frames are paid for before they come, so none are used unpaid. An address's count is written
-once in a 64th of its day, by chance (some 16,000 frames, or 23,000), and is right on average
-after its object slept: three or four rows for each hour of four tasks. An address that has used
-seven tenths of its day is refused by mistake in one of 250 such days, one that has used half next to never.
+once in a 256th of its day, by chance (some 4,000 frames, or 6,000), and is right on average
+after its object slept: some 16 rows for each hour of four tasks, or 10, and as many of everyone's.
+An address that has used eight tenths of its day is refused by mistake in one of 3,000 such days.
 
 So one determined person can take the relay down for the rest of a day on the free
 plan, whatever the relay does, and no bill comes of it. Honest use has the same
@@ -459,7 +463,7 @@ For the privacy page. The relay itself writes no log line.
 | The `PushDesk`'s storage | For each computer that a phone gave a credential: the credential's SHA-256, never itself; Apple's device token for the phone; the phone's relay key, and the computer's once it has sent; when it last sent, how many that day, whether Apple ever took one, and the nonces it last sent with. The nonces a phone registered with, with its key. How many notices and registrations there were today. The token Apple knows the relay by, good for an hour. Never a notice, an address or a name. | Until the phone takes it back or registers with another key, until Apple says the phone is gone, or 90 days after it was last used. Nonces and the day's numbers, some 24 hours at most: until shortly after midnight UTC. Then recoverable for 30 days as above. |
 | A room's sockets | The connected keys, each client's address (an IPv6 one as its /48), the open pairing's id, what each may still send. In memory, never in storage. | While they are connected. |
 | The filter on connects | The client's address (an IPv6 one as its /64 and /48), and the signing key with its room. | A counter for a minute. |
-| An `AddressMeter`, named by a client's address (an IPv6 one as its /48) | How many frames it sent, in memory. How much of its day it used, one number, in storage once it is some 16,000 frames, or a 64th of a larger day. Once its computers add a phone to a list, how many they added, in storage. How many notices and registrations for push came from it today, in storage. | Ten seconds after the last frames; until midnight UTC; an hour or less after the last phone; until midnight UTC, or 20 minutes after the last registration. What was stored is then recoverable for 30 days as above. |
+| An `AddressMeter`, named by a client's address (an IPv6 one as its /48) | How many frames it sent, in memory. How much of its day it used, one number, in storage once it is some 4,000 frames, or a 256th of a larger day. Once its computers add a phone to a list, how many they added, in storage. How many notices and registrations for push came from it today, in storage. | Ten seconds after the last frames; until midnight UTC; an hour or less after the last phone; until midnight UTC, or 20 minutes after the last registration. What was stored is then recoverable for 30 days as above. |
 | The `AddressMeter` named `everyone` | How many frames and requests the relay took today. Nothing about anyone. | Until the next day's are written over it. |
 | The front Worker's memory | The client addresses (an IPv6 one as its /48) that used up their day. | Until midnight UTC, or until Cloudflare ends that copy of the Worker. |
 | The `CodeDesk`'s memory | How many typed codes each client address asked for. | Ten to twenty seconds. |

@@ -96,18 +96,19 @@ export interface Part {
  * One phone that watches four streaming tasks costs 1,017 frames a minute.
  * - A room, 500,000 frames of the free plan's day: that for eight hours, or two such
  *   phones for four. Of a day of 500,000 requests, 750,000: three such phones for four
- *   hours, or a tablet all of a working day and two phones for three hours beside it.
+ *   hours, or a tablet for eight and two phones for two hours and one.
  * - An address, 1,000,000 or 1,500,000: two rooms at their most, or ten people who each
- *   watch so for an hour and a half, or for two and a half. No one computer can use up
- *   what others behind the address have. Of the free plan's day two addresses at their
- *   most end everyone's, and of one of 500,000 requests five. One alone never can.
+ *   watch so for an hour and a half, or for two hours and 20 minutes. In ordinary use no
+ *   one computer uses up what others behind the address have. By frames, two addresses at
+ *   their most end the free plan's day for everyone, and one of 500,000 requests five do.
  * - Everyone, 1,400,000 frames: what is left is for those already connected,
  *   but for an address that has used as much as a room may.
  * - Everyone, 60,000 requests to the Worker. The website shares these, and a
  *   refused request is one too, so 40,000 are left for it and for refusals.
- * An address's count is written, and told to everyone's, in lots of 1/64 of its day
- * (15,625 frames), by chance. They follow the address's part and not the whole day:
- * the fewer lots a day is, the likelier an address is refused that has not used it up.
+ * An address's count is written, and told to everyone's, in lots of 1/256 of its day
+ * (3,906 frames), by chance. The fewer lots a day is, the likelier an address is refused
+ * that has not used it up, and the more one gets that lets its count sleep on purpose:
+ * with 64 of them, four addresses ended a day of 500,000 requests in one of 36 tries.
  * Of requests, one in 1/2,000 of the day (50) stands for as many.
  *
  * Notices of everyone, a twentieth of the requests: 5,000, or 25,000 of a day of 500,000.
@@ -116,7 +117,7 @@ export interface Part {
  * the free plan's 100,000: three for each, and one more for a credential's first.
  */
 export const DAY = {
-  requests: 100_000, framesPerRequest: 20, everyoneFrames: 0.7, everyoneRequests: 0.6, notices: 0.05, addressLots: 64, requestLots: 2000,
+  requests: 100_000, framesPerRequest: 20, everyoneFrames: 0.7, everyoneRequests: 0.6, notices: 0.05, addressLots: 256, requestLots: 2000,
   room: { share: 0.075, enough: 500_000, most: 0.25 } satisfies Part,
   address: { share: 0.15, enough: 1_000_000, most: 0.5 } satisfies Part,
 } as const;
