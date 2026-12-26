@@ -1,0 +1,1 @@
+developer,programming,software,code,plan,task,parallel,git,worktree,review,remote,monitor,automation

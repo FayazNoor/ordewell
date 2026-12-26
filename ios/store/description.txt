@@ -1,0 +1,22 @@
+Ordewell lets you follow and control the AI coding agents on your own computer, from your iPhone or iPad.
+
+You need Ordewell on a Mac, Windows or Linux computer. It is free and open source: ordewell.ai. Want to look first? Tap "Try the demo". It works without a computer.
+
+WHAT IT DOES
+On your computer, Ordewell turns one goal into a plan of tasks and runs coding agents on them, several at once. Claude Code, Codex and OpenCode are among the agents it supports.
+
+FROM YOUR IPHONE OR IPAD
+- See what each task is doing and what comes next
+- Answer questions, and allow or deny a command
+- Read the changes a task made, file by file
+- Start a session in a project you already use with Ordewell
+- Send photos and PDFs with your message
+- Be notified when something needs you, fails or finishes
+
+PAIRING
+Turn on Remote access in Ordewell on your computer, then scan the code it shows, or type it. The computer has to be awake and running Ordewell. A paired device has full control of the Ordewell sessions on that computer, so pair only your own. You can have the app ask for Face ID or Touch ID.
+
+PRIVACY
+Your device and your computer talk through a relay, end-to-end encrypted: the relay cannot read what they say. You can run your own relay. No account, no ads, no tracking. What you send goes to your computer and to the AI services its agents use, under your own accounts with them.
+
+Ordewell is independent. It is not affiliated with or endorsed by Anthropic, OpenAI or the maker of any other agent or model.

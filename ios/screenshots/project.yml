@@ -1,0 +1,12 @@
+# The UI test that takes the App Store's pictures (scripts/app-store-screenshots.mjs).
+# A project of its own, so building the app never needs it.
+name: Shots
+options: { bundleIdPrefix: ai.ordewell.shots, deploymentTarget: { iOS: "18.0" } }
+targets:
+  Shots:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [Shots.swift]
+    settings: { base: { GENERATE_INFOPLIST_FILE: YES, SWIFT_VERSION: "5.0", TARGETED_DEVICE_FAMILY: "1,2", CODE_SIGNING_ALLOWED: NO } }
+schemes:
+  Shots: { build: { targets: { Shots: all } }, test: { targets: [Shots] } }
