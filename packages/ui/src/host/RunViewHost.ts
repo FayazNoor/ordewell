@@ -32,12 +32,14 @@ export class RunViewHost {
   }
 
   /**
-   * A new run is starting on a plan whose last one left its cards up: the
-   * same fold the Session's `run_closed` gives, since no message says a run
-   * was replaced.
+   * A new run is starting on a plan whose last one left its cards up: drop the
+   * previous run's handoff and merge cards while leaving per-task isolation
+   * marks alone. Only `run_closed` from core removes those marks, since a new
+   * run's status updates carry only the tasks whose status moved.
    */
   clearIsolation(): void {
-    this.show(reduceRun(this.view, { type: 'run_closed' }));
+    if (this.view.handoff === null && this.view.mergeResult === null && this.view.runMerge === null) return;
+    this.show({ ...this.view, handoff: null, mergeResult: null, runMerge: null });
   }
 
   private show(view: RunView): void {

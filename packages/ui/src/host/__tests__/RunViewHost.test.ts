@@ -52,10 +52,11 @@ describe('RunViewHost', () => {
     expect(posted).toEqual([view, EMPTY_RUN]);
   });
 
-  it('clears the isolation marks and the handoff and merge cards', () => {
+  it('clears the handoff and merge cards and keeps per-task isolation marks', () => {
+    const isolation = { state: 'conflict' as const, branch: 'b', worktree: 'w', repos: [] };
     const seed: RunView = {
       ...planned1,
-      tasks: [{ ...planned('t1', 1), isolation: { state: 'conflict', branch: 'b', worktree: 'w', repos: [] }, subtasks: [] }],
+      tasks: [{ ...planned('t1', 1), isolation, subtasks: [] }],
       handoff: { repos: [], landed: [] },
       mergeResult: { outcome: 'blocked', blocked: [] },
       runMerge: { waitingAtGate: false, paused: false, repos: [], landed: [] },
@@ -65,9 +66,12 @@ describe('RunViewHost', () => {
     h.clearIsolation();
 
     expect(posted).toHaveLength(1);
-    expect(posted[0].tasks[0].isolation).toBeUndefined();
+    expect(posted[0].tasks[0].isolation).toEqual(isolation);
     expect(posted[0].handoff).toBeNull();
     expect(posted[0].mergeResult).toBeNull();
     expect(posted[0].runMerge).toBeNull();
+
+    h.clearIsolation();
+    expect(posted).toHaveLength(1);
   });
 });
