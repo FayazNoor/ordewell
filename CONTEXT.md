@@ -4759,7 +4759,7 @@ per-task model check). A second copy of the loop would be a second answer to
 **Pane geometry** (`tui/geometry.ts`) — the one owner of how wide the panes are
 and how the body is divided: `bodyMode` (`chat`, `side` or `stacked`),
 `planPaneWidth`, `chatPaneWidth`, `stackRows`, `paneTextRoom`, `taskEditorRoom`,
-`chatEditorRoom`. The plan sits beside the chat from 70 columns and under it,
+`chatEditorRoom`. The plan sits beside the chat from 100 columns and under it,
 at the full width, below that; with no plan the chat has the body to itself.
 Both the reducer and the renderer ask it. They used to each
 carry a copy and the copies drifted — the reducer wrapped an expanded task's
