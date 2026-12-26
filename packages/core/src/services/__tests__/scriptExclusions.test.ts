@@ -333,3 +333,65 @@ describe('a read-only script, which runs sealed', () => {
     expect(env.session.waitsForApproval(byTitle(env, 'Check').id)).toBe(true);
   });
 });
+
+describe('the card a held script waits behind', () => {
+  /** Plan rows of a run the user started, one of them a script Ordewell holds. */
+  async function heldCard(script: Partial<Task>, rules = ['!git push']) {
+    const env = await supervised([
+      task('t1', 1),
+      task('s2', 2, { type: 'script', prompt: undefined, taskMode: undefined, ...script }),
+    ], { ...FULL, config: { ...FULL.config, approvalPreApproved: rules }, plan: { status: 'draft' }, execute: false });
+    await env.session.execute({ command: 'run_plan' }, { kind: 'autorun', leavesFailed: new Set() });
+    await until(() => env.run.spawnedIds().length === 1);
+    return env.session.escalations().find((e) => e.task?.id === 's2')!;
+  }
+
+  it('names the rule in the words of the approval card, shows the command and advises no start', async () => {
+    const card = await heldCard({ commands: PUSH });
+
+    expect(card.reason).toBe('Your planner allowlist excludes a command in it ("!git push").');
+    expect(card.guide?.why).toBe(card.reason);
+    expect(card.script).toBe('git push origin main');
+    expect(card.options.map((o) => o.label)).toEqual(['Start']);
+    expect(card.guide?.recommended.option).toBeNull();
+  });
+
+  it('says it cannot tell what a script runs, and names no rule it did not break', async () => {
+    const card = await heldCard({ script: 'echo hello' });
+
+    expect(card.reason).toBe('Ordewell cannot tell whether your planner allowlist excludes what it runs.');
+    expect(card.guide?.why).toBe(card.reason);
+    expect(card.script).toBe('echo hello');
+    expect(card.guide?.recommended.option).toBeNull();
+  });
+
+  it('names a rule for an address the command names', async () => {
+    const card = await heldCard({ commands: [['gh', 'release', 'upload', 'v1', 'https://example.com/a']] }, ['!git push', '!https://example.com/*']);
+
+    expect(card.reason).toBe('Your planner allowlist excludes a command in it ("!https://example.com/*").');
+  });
+
+  it('says the same once the session is opened again, and starts it once the rule is gone', async () => {
+    const saved = JSON.stringify((await supervisedDraft()).session.planState);
+    const open = async (config: Options['config']) => {
+      const plan = JSON.parse(saved) as { tasks: Task[] };
+      const env = await supervised(plan.tasks, { ...FULL, config, plan, execute: false });
+      await env.session.execute({ command: 'run_plan' }, { kind: 'autorun', leavesFailed: new Set() });
+      await settled();
+      return env.session.escalations().find((e) => e.task?.id === 's2')!;
+    };
+
+    expect((await open(FULL.config)).reason).toBe('Your planner allowlist excludes a command in it ("!git push").');
+    expect(await open({ autonomousMode: true })).toBeUndefined();
+  });
+
+  async function supervisedDraft(): Promise<Env> {
+    const env = await supervised([
+      task('t1', 1),
+      task('s2', 2, { type: 'script', prompt: undefined, taskMode: undefined, commands: PUSH }),
+    ], { ...FULL, plan: { status: 'draft' }, execute: false });
+    await env.session.execute({ command: 'run_plan' }, { kind: 'autorun', leavesFailed: new Set() });
+    await settled();
+    return env;
+  }
+});

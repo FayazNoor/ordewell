@@ -221,6 +221,16 @@ describe('the Needs you list', () => {
     });
   });
 
+  it('shows what a held script runs above its Start, which is not the filled button', async () => {
+    await mount({}, { ...RUN, escalations: [{ id: 'unapproved:t1:0', kind: 'unapproved', task: FAILED.task, reason: 'Your planner allowlist excludes a command in it ("!git push").', script: 'git push origin main', options: [{ id: 'run', label: 'Start' }] }] });
+    const sidebar = screen.getByRole('navigation', { name: 'Sessions' });
+    const start = within(sidebar).getByRole('button', { name: 'Start: #1 Read the auth module' });
+    const script = within(sidebar).getByLabelText('What it runs');
+    expect(script.textContent).toBe('git push origin main');
+    expect(script.compareDocumentPosition(start) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(start.className).toBe('');
+  });
+
   it('maps every kind to a tone, so a failure never borrows the amber that means a question', () => {
     const kinds: Array<Escalation['kind']> = ['approval', 'checkpoint', 'input', 'conflict', 'landing-failed', 'files-changed', 'usage-limit', 'failed', 'out-of-rounds', 'merge-gate', 'unapproved', 'on-hold', 'no-prompt', 'by-hand', 'merge-all', 'blocked-run'];
     const tones = Object.fromEntries(kinds.map((kind) => [kind, kindTone(kind)]));

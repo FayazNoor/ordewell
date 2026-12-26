@@ -253,17 +253,27 @@ function hostSpellings(word: string): string[] {
   });
 }
 
-/** Whether an exclusion the user wrote names a command of `body`, or an address or a path in it. */
-export function userNames({ written, platform }: EffectRules, body: ScriptBody): boolean {
+/** Whether an exclusion the user wrote names a command of `body`, or an address or a path in it, or could: a way up is not resolved, since the body does not say where it runs. */
+export function userNames(list: EffectRules, body: ScriptBody): boolean {
   if (!('commands' in body)) return false;
-  return body.commands.some((argv) => {
+  return namedIn(list, body.commands)
+    || (list.written.scopeExclusions.length > 0 && body.commands.some((argv) => argv.slice(1).some((arg) => /(^|[\\/=@,])\.\.([\\/]|$)/.test(arg))));
+}
+
+function namedIn({ written, platform }: Pick<EffectRules, 'written' | 'platform'>, commands: readonly (readonly string[])[]): boolean {
+  return commands.some((argv) => {
     const args = argv.slice(1);
     return commandExcludedBy(written, argv) !== undefined
       || scopeExclusionHolds({ exclusions: written, platform }, args)
-      || args.flatMap(hostSpellings).some((scope) => scopeExcluded(written, scope))
-      // A way up is not resolved, since the body does not say where it runs.
-      || (written.scopeExclusions.length > 0 && args.some((arg) => /(^|[\\/=@,])\.\.([\\/]|$)/.test(arg)));
+      || args.flatMap(hostSpellings).some((scope) => scopeExcluded(written, scope));
   });
+}
+
+/** The user's exclusion that names something in `body`, as they wrote it. */
+function namingRule({ written, writtenEntries, platform }: EffectRules, body: ScriptBody): string | undefined {
+  if (!('commands' in body)) return excludedBy(body.script, written);
+  return body.commands.map((argv) => commandExcludedBy(written, argv)).find((rule) => rule !== undefined)
+    ?? writtenEntries.find((entry) => namedIn({ written: writtenExclusions([entry], platform), platform }, body.commands));
 }
 
 /**
@@ -279,27 +289,37 @@ export function userExcludes(list: EffectRules, body: ScriptBody): boolean {
   return !('commands' in body) || !body.commands.every(isDirect) || userNames(list, body);
 }
 
+/** What of the user's exclusions holds a script: the one that names something in it, or none, where what it runs cannot be checked against them. */
+export type HeldByExclusion = { rule?: string };
+
 /**
- * Why the user's own exclusions keep a script of the root planner's from
- * running unasked (ADR-0035), as words that follow "the planner allowlist",
- * or undefined where none does. It is read as a child's is (ADR-0056 M9): a
+ * What of the user's own exclusions keeps a script of the root planner's from
+ * running unasked (ADR-0035), or undefined where none does. It is read as a child's is (ADR-0056 M9): a
  * body whose words do not say what it runs is held by any exclusion, and an
  * effect rule still covers a command no exclusion names. A read-only script
  * runs sealed, so as a sealed command does (ADR-0036 S3) it is held only to
  * what an exclusion names in it.
  */
-export function exclusionHold(list: EffectRules, task: Pick<Task, 'type' | 'commands' | 'script' | 'timeoutMs' | 'readOnly'>): string | undefined {
+export function heldByExclusion(list: EffectRules, task: Pick<Task, 'type' | 'commands' | 'script' | 'timeoutMs' | 'readOnly'>): HeldByExclusion | undefined {
   const body = scriptBodyOf(task);
   if (!body || !userExclusions(list)) return undefined;
-  const rule = 'commands' in body
-    ? body.commands.map((argv) => commandExcludedBy(list.written, argv)).find((named) => named !== undefined)
-    : excludedBy(body.script, list.written);
+  const rule = namingRule(list, body);
   const held = task.readOnly
     ? rule !== undefined || userNames(list, body)
     : userExcludes(list, body) && !(effectRuleFor(list, body) && !userNames(list, body));
   if (!held) return undefined;
-  return rule
-    ? `excludes a command in it ("${rule}")`
+  return rule === undefined ? {} : { rule };
+}
+
+/** The words for a rule that names something in a script, after "the planner allowlist". */
+export const excludesWords = (rule: string): string => `excludes a command in it ("${rule}")`;
+
+/** {@link heldByExclusion} as words that follow "the planner allowlist". */
+export function exclusionHold(list: EffectRules, task: Parameters<typeof heldByExclusion>[1]): string | undefined {
+  const held = heldByExclusion(list, task);
+  if (!held) return undefined;
+  return held.rule !== undefined
+    ? excludesWords(held.rule)
     : `has exclusions that cannot be checked against what it runs (${list.writtenEntries.map((e) => `"${e}"`).join(', ')})`;
 }
 

@@ -277,6 +277,7 @@ function NeedsYouList({ api, host }: { api: FrameApi; host: DaemonHost }): JSX.E
                 {!escalation.question && line}
               </p>
               {escalation.question && <p className="needs-reason escalation-question" dir="auto">{line}</p>}
+              {escalation.script && <pre className="approval-card-body" aria-label="What it runs">{escalation.script}</pre>}
               {escalation.heldBy && busy === undefined && (
                 <StashAndMerge api={api} host={host} heldBy={escalation.heldBy} label={taskLabel(escalation)} />
               )}

@@ -27,8 +27,6 @@ button {
   cursor: pointer;
 }
 button:disabled { opacity: 0.5; cursor: default; }
-button.primary { background: var(--ow-accent-fill); border-color: var(--ow-accent-fill); color: var(--ow-accent-on); }
-button.primary:hover:not(:disabled) { background: var(--ow-accent-fill-hover); border-color: var(--ow-accent-fill-hover); }
 
 h1 { font-size: 20px; margin: 0; }
 h2 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ow-fg-secondary); margin: 24px 0 8px; }

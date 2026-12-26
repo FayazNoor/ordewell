@@ -239,6 +239,7 @@ export default function EscalationInbox({ escalations, answers, open, onToggle, 
                 </div>
                 {escalation.plan && <div className="escalation-entry-origin">{escalationOrigin(escalation)}</div>}
                 <div className="escalation-entry-reason">{line}</div>
+                {escalation.script && <pre className="approval-card-body" aria-label="What it runs">{escalation.script}</pre>}
                 {refused.map((refusal) => drawRefusal(refusal, 'card'))}
                 {/* A refusal held by the same checkout brings the offer itself. */}
                 {escalation.heldBy && busy === undefined && !refused.some((r) => r.heldBy) && mergeHeld?.({ heldBy: escalation.heldBy, label: who })}

@@ -484,3 +484,26 @@ describe('/inbox and the run-blocked picker keep the hint that says what is aske
     expect(plain(state)).toContain('Tracked files have uncommitted changes');
   });
 });
+
+describe('a script the user has not approved', () => {
+  const held: Escalation = {
+    id: 'unapproved:task-b:0', kind: 'unapproved', task: { id: 'task-b', ref: '#2', title: 'Second' },
+    reason: 'Your planner allowlist excludes a command in it ("!git push").', script: 'git fetch origin\ngit push origin main\u001b[2J', options: [{ id: 'run', label: 'Start' }],
+    guide: { why: 'Your planner allowlist excludes a command in it ("!git push").', brief: true, recommended: { option: null, reason: 'Only you can tell whether it is safe.' }, effects: { run: 'Starts it now.' }, afterwards: { byItself: true, text: 'The run then carries on by itself.' } },
+  };
+
+  it('is answered under its rule and each command it runs on a line of its own', () => {
+    const { state } = digit(type(waiting([held]), '/inbox').state, 1);
+    const lines = plain(state).split('\n').map((line) => line.replace(/[│|]/g, '').trim());
+    const at = lines.indexOf('git fetch origin');
+    expect(lines[at - 1]).toContain('excludes a command in it ("!git push").');
+    expect(lines[at + 1]).toBe('git push origin main');
+    expect(plain(state)).not.toContain('advised');
+  });
+
+  it('is all there under ?, where a short terminal cuts it', () => {
+    const { state } = press(digit(type(waiting([held], { rows: 8 }), '/inbox').state, 1).state, 'none');
+    const explained = reduce(state, { type: 'key', key: { name: 'char', char: '?' } } as Extract<Action, { type: 'key' }>).state;
+    expect(explained.overlay?.kind === 'picker' && explained.overlay.picker.explain?.lines.map((l) => l.text)).toEqual(expect.arrayContaining(['git fetch origin', 'git push origin main']));
+  });
+});

@@ -81,10 +81,13 @@ function inboxPicker(state: TuiState, index = 0): PickerState {
   };
 }
 
-/** Under the title: the same one line, and a question or a request whole. The picker cuts it short only where the terminal has no room. */
+/** What an unapproved script runs, a line each as written. */
+const scriptOf = ({ script }: Escalation): string[] => (script ? script.split('\n').map((line) => sanitize(line)) : []);
+
+/** Under the title: the same one line, a question or a request whole, and what a script the answers would start runs. The picker cuts it short only where the terminal has no room. */
 function hintOf(state: TuiState, e: Escalation): string {
   if (!e.guide && !e.plan) return oneLine(state, e.reason);
-  return clean(`${whereOf(e)}${waitWords(e).line}${withPlanner(e)}`);
+  return [clean(`${whereOf(e)}${waitWords(e).line}${withPlanner(e)}`), ...scriptOf(e)].join('\n');
 }
 
 /** What `?` reads, the Details of a card: the reason whole, since this takes the place of the line above it, what each offered option does, and what happens after. */
@@ -100,6 +103,7 @@ function explanationOf(e: Escalation, open: boolean, scroll?: number): PickerExp
     lines: [
       // A question's whole text opens with, or holds, the line that stands for it.
       ...(e.question && more ? more : `${line}\n${more ?? ''}`).split(/\n+/).map(clean).filter(Boolean).map((text) => ({ text })),
+      ...scriptOf(e).filter((line) => line.trim()).map((text) => ({ text })),
       ...(effects.length > 0 ? [{ text: 'What each choice does:' }, ...effects] : []),
       { text: clean(guide.afterwards.text) },
     ],

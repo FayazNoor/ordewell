@@ -153,17 +153,23 @@ function codeOf(char: string): string {
 
 /**
  * A script task's body as the approval card shows it (ADR-0035), so the
- * consent is to what will run: each command on a line of its own, or the
- * script as written, then the time limit. A character a reader cannot see in
- * a script, but for its line breaks and tabs, is shown as its code.
+ * consent is to what will run: {@link scriptLines}, then the time limit.
  */
 export function scriptBodyText(body: ScriptBody): string {
-  const shown = 'commands' in body
-    ? body.commands.map(commandLine)
-    : [body.script.replace(/\r\n|[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, (char) => (char === '\r\n' || char === '\n' || char === '\t'
+  return [scriptLines(body), '', `Time limit: ${timeLimitText(body.timeoutMs)}.`].join('\n');
+}
+
+/**
+ * What a body runs, for a reader: each command on a line of its own, or the
+ * script as written. A character a reader cannot see in a script, but for its
+ * line breaks and tabs, is shown as its code.
+ */
+export function scriptLines(body: ScriptBody): string {
+  return 'commands' in body
+    ? body.commands.map(commandLine).join('\n')
+    : body.script.replace(/\r\n|[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, (char) => (char === '\r\n' || char === '\n' || char === '\t'
       ? char
-      : `<U+${(char.codePointAt(0) ?? 0).toString(16).toUpperCase().padStart(4, '0')}>`))];
-  return [...shown, '', `Time limit: ${timeLimitText(body.timeoutMs)}.`].join('\n');
+      : `<U+${(char.codePointAt(0) ?? 0).toString(16).toUpperCase().padStart(4, '0')}>`));
 }
 
 /**

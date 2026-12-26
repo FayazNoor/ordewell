@@ -28,6 +28,14 @@ describe('the folders a phone may start in', () => {
     ]);
   });
 
+  it('are one folder where a link names it too, by the name given first', () => {
+    const real = project('named-twice', '2026-02-01T00:00:00.000Z');
+    const link = folder('link');
+    symlinkSync(real, link, 'junction');
+    expect(knownProjects([link, real]).map(({ path }) => path)).toEqual([link]);
+    expect(knownProjects([real, link]).map(({ path }) => path)).toEqual([real]);
+  });
+
   it('are not a folder with state and no session, one that is gone, or a name that is not a full path', () => {
     mkdirSync(join(folder('pinned'), '.ordewell', 'sessions', 'logs.json'), { recursive: true });
     writeFileSync(join(folder('pinned'), '.ordewell', 'session-pins.json'), '[]');

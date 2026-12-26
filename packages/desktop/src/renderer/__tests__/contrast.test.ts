@@ -160,3 +160,8 @@ it('measures contrast as WCAG does', () => {
   expect(contrast('#000000', '#ffffff')).toBeCloseTo(21, 5);
   expect(contrast('#767676', '#ffffff')).toBeCloseTo(4.54, 2);
 });
+
+// app.css loads after @ordewell/ui's sheets, and its `button.x` outranks their `.x`: a fill there put a plan row's Approve on its own colour.
+it('leaves the look of a primary button to @ordewell/ui', () => {
+  expect(readFileSync(new URL('../app.css', import.meta.url), 'utf8')).not.toMatch(/\.primary\b/);
+});

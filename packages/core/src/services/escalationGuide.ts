@@ -2,6 +2,7 @@ import type { Escalation, EscalationOption, EscalationOptionId, EscalationRun } 
 import { integrationBranchFor } from './isolationRecord';
 import { branchWords } from './mergeResultNotice';
 import { andList } from './modeRefusal';
+import { excludesWords, type HeldByExclusion } from './effectAllowlist';
 import { textHead } from '../utils/textCut';
 
 /**
@@ -45,11 +46,19 @@ export interface GuideFacts {
   carried: boolean;
   /** Why a task not started waits for your Start: added since you ran the plan, or carried on by its loop or by the delegated task it follows. */
   startHeld?: StartHeld;
+  /** What of your exclusions holds its script, which outranks every other reason to say. */
+  exclusion?: HeldByExclusion;
 }
 
-export type StartHeld = { by: 'added' } | { by: 'loop' } | { by: 'delegated'; delegated: string };
+/** `script` for one no exclusion holds now: whether it was added late, or a rule since dropped held it, is kept nowhere. */
+export type StartHeld = { by: 'script' } | { by: 'added' } | { by: 'loop' } | { by: 'delegated'; delegated: string };
 
 type Recommendation = EscalationGuide['recommended'];
+
+/** Why the user's exclusions hold a script, in the approval card's words where a rule names something in it. */
+export function exclusionWords({ rule }: HeldByExclusion): string {
+  return rule === undefined ? 'Ordewell cannot tell whether your planner allowlist excludes what it runs.' : `Your planner allowlist ${excludesWords(rule)}.`;
+}
 
 export function escalationGuide(escalation: Omit<Escalation, 'guide'>, facts: GuideFacts): EscalationGuide {
   return {
@@ -110,6 +119,9 @@ function opening(reason: string, sentences = 1): string {
 /** A runner's words need not end in a full stop, which a sentence after them needs. */
 const closed = (text: string, after: string): string => (after && !/[.!?…]$/.test(text) ? `${text}.${after}` : `${text}${after}`);
 
+/** The user's exclusions, said after what else holds a script. */
+const heldToo = ({ exclusion }: GuideFacts): string => (exclusion ? ` ${exclusionWords(exclusion)}` : '');
+
 function whyOf(escalation: Omit<Escalation, 'guide'>, facts: GuideFacts): string {
   // Others wait only where some do, and nothing starts it again only where something holds it.
   const others = facts.waiting > 0 ? ` ${tasksWord(facts.waiting)} ${facts.waiting === 1 ? 'waits' : 'wait'} on it.` : '';
@@ -137,12 +149,13 @@ function whyOf(escalation: Omit<Escalation, 'guide'>, facts: GuideFacts): string
     case 'out-of-rounds':
       return closed(opening(escalation.reason), stopped);
     case 'merge-gate':
-      return `It needs the work of ${andList(facts.waitsOn)}, not yet in ${mergeTarget(facts.run)}.`;
+      return `It needs the work of ${andList(facts.waitsOn)}, not yet in ${mergeTarget(facts.run)}.${heldToo(facts)}`;
     case 'unapproved':
+      if (facts.exclusion) return exclusionWords(facts.exclusion);
       return facts.startHeld && facts.startHeld.by !== 'added' ? 'It is ready, and waits for you to start it.' : 'It was added after you ran the plan.';
     case 'on-hold':
       if (facts.byHand) return `This task is yours to do.${others}`;
-      return opening(escalation.reason);
+      return facts.exclusion ? closed(opening(escalation.reason.split('\n')[0]), heldToo(facts)) : opening(escalation.reason);
     case 'no-prompt':
       return closed(opening(escalation.reason), others);
     case 'by-hand':
@@ -195,9 +208,11 @@ function recommend(escalation: Omit<Escalation, 'guide'>, facts: GuideFacts): Re
     case 'merge-gate':
       return pick('merge-all', 'It brings in the work this task needs.') ?? held();
     case 'unapproved':
+      if (facts.exclusion) return none('Only you can tell whether it is safe.');
       return pick('run', 'It waits only for your say.') ?? held();
     case 'on-hold':
       if (facts.byHand) return none('Mark it complete only once you have done it yourself.');
+      if (facts.exclusion) return none('Only you can tell whether it is safe.');
       return pick('retry', 'It starts in its usual order, after what it depends on.')
         ?? none(`Wait for ${andList(facts.waitsOn) || 'what it depends on'} to finish if you can.`);
     case 'no-prompt':

@@ -2243,7 +2243,7 @@ read it and left it, or half its ten minutes at Act are over; it then names the 
 It carries an id that names the wait and not just its attempt, which can wait
 many times, so a later wait is another escalation; the task it belongs to, which
 links to the
-evidence; a reason in plain words; and the options that wait's own card or
+evidence; a reason in plain words; for a script the user has not approved, what it runs (`script`); and the options that wait's own card or
 command offers, each with the question its card asks first where it has one.
 It has no deadline and no default answer; at Act a runner approval and a
 checkpoint have a ten-minute deadline of their own, which only refuses, and which a

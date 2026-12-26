@@ -156,3 +156,19 @@ describe('an escalation with a guide', () => {
     expect(screen.queryByText('Details')).toBeNull();
   });
 });
+
+describe('a script the user has not approved', () => {
+  it('shows what it runs between the reason and the answers, with no answer filled', () => {
+    const { container } = inbox([{
+      ...APPROVAL, id: 'unapproved:t2:0', kind: 'unapproved', approval: undefined, attempt: undefined, script: 'git fetch origin\ngit push origin main', options: [{ id: 'run', label: 'Start' }],
+      reason: 'Your planner allowlist excludes a command in it ("!git push").',
+      guide: { why: 'Your planner allowlist excludes a command in it ("!git push").', brief: true, recommended: { option: null, reason: 'Only you can tell whether it is safe.' }, effects: { run: 'Starts it now.' }, afterwards: { byItself: true, text: 'The run then carries on by itself.' } },
+    }]);
+    const shown = container.querySelector('.escalation-entry')!.textContent!;
+    const at = ['excludes a command in it ("!git push")', 'git fetch origin\ngit push origin main', 'Start', 'Details'].map((words) => shown.indexOf(words));
+    expect(at).toEqual([...at].sort((a, b) => a - b));
+    expect(at).not.toContain(-1);
+    expect(screen.getByLabelText('What it runs').tagName).toBe('PRE');
+    expect(container.querySelector('.escalation-option-recommended')).toBeNull();
+  });
+});
